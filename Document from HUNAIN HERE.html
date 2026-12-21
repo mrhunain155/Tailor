@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Darzi – Tailor Measurement Manager</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Digitally store and manage customer body measurements for tailors.">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root{--bg:#f4f7fc;--card:#fff;--tx:#14213d;--mu:#6b7a99;--bd:#e3e9f4;--pr:#1d5fd1;--pr2:#e8f0fd;--dg:#d63d3d;--ok:#1f9d63;--sh:0 4px 18px rgba(29,95,209,.08)}
+[data-theme=dark]{--bg:#0e1524;--card:#17203a;--tx:#e8eefc;--mu:#93a1c4;--bd:#26324f;--pr:#4b8cff;--pr2:#1d2b4d;--sh:none}
+*{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--tx)}
+h1,h2,h3{margin:0 0 .5rem}h1{font-size:1.6rem}h2{font-size:1.25rem}h3{font-size:1.05rem}.muted{color:var(--mu);font-size:.92rem}
+#app{display:flex;min-height:100vh}
+nav{width:230px;background:var(--card);border-right:1px solid var(--bd);padding:20px 14px;position:sticky;top:0;height:100vh;flex:none}
+.logo{font-weight:800;font-size:1.3rem;color:var(--pr);margin:0 8px 22px}
+nav a{display:flex;gap:10px;align-items:center;padding:12px 14px;border-radius:12px;color:var(--tx);text-decoration:none;margin-bottom:4px;font-weight:500}
+nav a.on,nav a:hover{background:var(--pr2);color:var(--pr)}
+main{flex:1;min-width:0}
+header{position:sticky;top:0;z-index:20;background:var(--bg);padding:14px 24px;display:flex;gap:12px;align-items:center}
+.sbox{position:relative;flex:1;max-width:620px}
+.sbox input{width:100%;padding:14px 16px 14px 44px;border-radius:14px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font-size:1rem;box-shadow:var(--sh)}
+.sbox:before{content:"🔍";position:absolute;left:15px;top:13px}
+#res{position:absolute;left:0;right:0;top:56px;background:var(--card);border:1px solid var(--bd);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.15);overflow:hidden;display:none}
+#res a{display:block;padding:12px 16px;color:var(--tx);text-decoration:none;border-bottom:1px solid var(--bd)}#res a:hover{background:var(--pr2)}
+#view{padding:8px 24px 40px;max-width:1100px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:18px;padding:20px;box-shadow:var(--sh);margin-bottom:16px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:16px}
+.stat{background:linear-gradient(135deg,var(--pr),#5aa0ff);color:#fff;border-radius:18px;padding:20px}.stat b{display:block;font-size:2.2rem}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+label{display:block;font-weight:600;font-size:.9rem}
+input,select,textarea{width:100%;padding:14px;border-radius:12px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font:inherit;margin-top:6px}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--pr);border-color:transparent}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:12px 18px;border-radius:12px;border:0;background:var(--pr);color:#fff;font:600 .95rem inherit;font-family:inherit;cursor:pointer;text-decoration:none}
+.btn.ghost{background:var(--pr2);color:var(--pr)}.btn.red{background:#fdeaea;color:var(--dg)}.btn.sm{padding:8px 12px;font-size:.85rem}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.sp{justify-content:space-between}
+.item{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:14px 0;border-bottom:1px solid var(--bd);flex-wrap:wrap}.item:last-child{border:0}
+.chip{padding:12px 18px;border-radius:999px;background:var(--pr2);color:var(--pr);font-weight:600;cursor:pointer;border:0;font-size:.95rem}
+table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:8px 6px;border-bottom:1px solid var(--bd);font-size:.95rem}th{color:var(--mu);font-weight:600}
+.frow{display:grid;grid-template-columns:1.3fr 1fr 80px 1.3fr 44px;gap:8px;margin-bottom:8px}.frow input,.frow select{margin:0}
+.tag{background:var(--pr2);color:var(--pr);padding:3px 10px;border-radius:999px;font-size:.8rem;font-weight:600}
+#toast{position:fixed;bottom:84px;left:50%;transform:translateX(-50%);background:#14213d;color:#fff;padding:12px 20px;border-radius:12px;opacity:0;transition:.3s;pointer-events:none;z-index:99}#toast.show{opacity:1}
+dialog{border:0;border-radius:18px;padding:24px;max-width:380px;background:var(--card);color:var(--tx)}dialog::backdrop{background:rgba(10,20,40,.5)}
+#sheet{display:none}
+@media print{body>*:not(#sheet){display:none!important}#sheet{display:block;color:#000;background:#fff}}
+@media(max-width:800px){#app{display:block}nav{position:fixed;bottom:0;left:0;right:0;top:auto;width:auto;height:auto;display:flex;padding:6px;z-index:30;border-top:1px solid var(--bd);border-right:0}
+.logo{display:none}nav a{flex:1;flex-direction:column;gap:0;font-size:.62rem;padding:6px 2px;margin:0;text-align:center}nav a span{font-size:1.2rem}
+header{padding:12px 14px}#view{padding:6px 14px 100px}.frow{grid-template-columns:1fr 1fr 70px 44px}.frow .ft{grid-column:1/4}}
+</style>
+</head>
+<body>
+<div id="app">
+<nav id="nav"></nav>
+<main>
+<header><div class="sbox"><input id="q" placeholder="Search customers by name or mobile number…" autocomplete="off"><div id="res"></div></div>
+<a class="btn" href="#add">＋ <span>Add Customer</span></a></header>
+<div id="view"></div>
+</main>
+</div>
+<div id="sheet"></div><div id="toast"></div>
+<dialog id="dlg"><p id="dmsg"></p><div class="row" style="justify-content:flex-end"><button class="btn ghost" id="dno">Cancel</button><button class="btn red" id="dyes">Confirm</button></div></dialog>
+<script>
+const CATS={'Shirt':['Neck','Shoulder','Chest','Waist','Hip','Sleeve Length','Elbow','Wrist','Cuff','Shirt Length'],
+'Pant / Trouser':['Trouser Length','Waist','Hip','Thigh','Knee','Calf','Bottom / Ankle','Inseam','Outseam','Rise'],
+'Shalwar Kameez':['Kameez Length','Chest','Waist','Hip','Shoulder','Neck','Sleeve Length','Shalwar Length','Shalwar Bottom'],
+'Waistcoat':['Neck','Shoulder','Chest','Waist','Waistcoat Length'],
+'Coat / Suit':['Neck','Shoulder','Chest','Waist','Hip','Sleeve Length','Elbow','Coat Length','Trouser Length','Inseam'],
+'Kurta':['Kurta Length','Chest','Waist','Shoulder','Sleeve Length','Neck'],'Custom Outfit':[]};
+const EXTRA=['Full Height','Foot Length','Head Measurement'];
+const NAV=[['dashboard','🏠','Dashboard'],['customers','👥','Customers'],['add','➕','Add Customer'],['measurements','📏','Measurements'],['history','🕘','History'],['settings','⚙️','Settings']];
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const fd=d=>new Date(d).toLocaleDateString('en-US',{year:'numeric',month:'short',day:'numeric'});
+const today=()=>new Date().toISOString().slice(0,10);
+let S={customers:[],records:[],settings:{unit:'in',shop:'',phone:'',theme:'light'}};
+/* ---------- IndexedDB ---------- */
+let db;
+const DB={open:()=>new Promise((ok,no)=>{const r=indexedDB.open('darzi',1);r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('customers',{keyPath:'id'});d.createObjectStore('records',{keyPath:'id'});d.createObjectStore('settings',{keyPath:'key'})};r.onsuccess=()=>{db=r.result;ok()};r.onerror=()=>no(r.error)}),
+tx:(s,m,f)=>new Promise((ok,no)=>{const t=db.transaction(s,m),q=f(t.objectStore(s));t.oncomplete=()=>ok(q&&q.result);t.onerror=()=>no(t.error)}),
+all:s=>DB.tx(s,'readonly',o=>o.getAll()),put:(s,v)=>DB.tx(s,'readwrite',o=>o.put(v)),del:(s,k)=>DB.tx(s,'readwrite',o=>o.delete(k)),clear:s=>DB.tx(s,'readwrite',o=>o.clear())};
+async function load(){S.customers=await DB.all('customers');S.records=await DB.all('records');(await DB.all('settings')).forEach(x=>S.settings[x.key]=x.value);theme()}
+const theme=()=>{const t=S.settings.theme;document.documentElement.dataset.theme=t==='auto'?(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'):t};
+const cust=id=>S.customers.find(c=>c.id===id)||{name:'(deleted)',phone:''};
+const recsOf=id=>S.records.filter(r=>r.customerId===id).sort((a,b)=>b.date.localeCompare(a.date)||b.createdAt-a.createdAt);
+/* ---------- UI helpers ---------- */
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('show'),2400)}
+function ask(msg){return new Promise(ok=>{$('#dmsg').textContent=msg;const d=$('#dlg');d.showModal();$('#dyes').onclick=()=>{d.close();ok(true)};$('#dno').onclick=()=>{d.close();ok(false)};d.oncancel=()=>ok(false)})}
+$('#nav').innerHTML='<div class="logo">✂️ Darzi</div>'+NAV.map(n=>`<a href="#${n[0]}" data-r="${n[0]}"><span>${n[1]}</span>${n[2]}</a>`).join('');
+/* ---------- search ---------- */
+$('#q').oninput=e=>{const v=e.target.value.trim().toLowerCase(),r=$('#res');if(!v){r.style.display='none';return}
+const dg=v.replace(/\D/g,'');const m=S.customers.filter(c=>c.name.toLowerCase().includes(v)||(dg&&(c.phone||'').replace(/\D/g,'').includes(dg))).slice(0,8);
+r.innerHTML=m.length?m.map(c=>`<a href="#c/${c.id}">${esc(c.name)} <span class="muted">${esc(c.phone||'')}</span></a>`).join(''):'<a>No customers found</a>';r.style.display='block'};
+document.addEventListener('click',e=>{if(!e.target.closest('.sbox')){$('#res').style.display='none'}else if(e.target.closest('#res a[href]')){$('#res').style.display='none';$('#q').value=''}});
+/* ---------- views ---------- */
+function recCard(r,withName){const c=cust(r.customerId);return `<div class="card"><div class="row sp"><div><h3>${withName?esc(c.name)+' · ':''}${esc(r.category)}</h3><span class="muted">${fd(r.date)}</span></div>
+<div class="row"><button class="btn ghost sm" onclick="location.hash='rec/edit/${r.id}'">✏️ Edit Measurements</button><button class="btn ghost sm" onclick="printRec('${r.id}')">🖨 Print Measurements</button><button class="btn ghost sm" onclick="pdf('${r.id}')">⬇ PDF</button><button class="btn red sm" onclick="delRec('${r.id}')">🗑 Delete Measurements</button></div></div>
+<table><tr><th>Measurement</th><th>Value</th><th>Note</th></tr>${r.fields.map(f=>`<tr><td>${esc(f.name)}</td><td><b>${esc(f.value)}</b> ${f.unit==='cm'?'cm':'in'}</td><td class="muted">${esc(f.note)}</td></tr>`).join('')}</table>${r.notes?`<p class="muted">Notes: ${esc(r.notes)}</p>`:''}</div>`}
+function custItem(c){const n=recsOf(c.id).length;return `<div class="item"><a href="#c/${c.id}" style="color:inherit;text-decoration:none;flex:1;min-width:180px"><b>${esc(c.name)}</b><br><span class="muted">${esc(c.phone||'No mobile number')} · ${n} record${n==1?'':'s'}</span></a>
+<div class="row"><a class="btn ghost sm" href="#c/${c.id}">View</a><a class="btn ghost sm" href="#edit/${c.id}">Edit</a><button class="btn red sm" onclick="delCust('${c.id}')">Delete</button></div></div>`}
+const V={
+dashboard(){const rc=[...S.records].sort((a,b)=>b.createdAt-a.createdAt).slice(0,5),cc=[...S.customers].sort((a,b)=>b.createdAt-a.createdAt).slice(0,5);
+return `<h1>Dashboard</h1><p class="muted">${esc(S.settings.shop||'Welcome back')}</p><div class="stats"><div class="stat"><b>${S.customers.length}</b>Total Customers</div><div class="stat"><b>${S.records.length}</b>Total Measurements Saved</div></div>
+<div class="row" style="margin-bottom:16px"><a class="btn" href="#add">＋ Quick Add Customer</a><a class="btn ghost" href="#measurements">📏 New Measurement</a></div>
+<div class="grid2"><div class="card"><h2>Recent Customers</h2>${cc.map(custItem).join('')||'<p class="muted">No customers yet.</p>'}</div>
+<div class="card"><h2>Recently Added Measurements</h2>${rc.map(r=>`<a class="item" style="color:inherit;text-decoration:none" href="#c/${r.customerId}"><span><b>${esc(cust(r.customerId).name)}</b><br><span class="muted">${esc(r.category)}</span></span><span class="muted">${fd(r.date)}</span></a>`).join('')||'<p class="muted">No measurements yet.</p>'}</div></div>`},
+customers(){const l=[...S.customers].sort((a,b)=>a.name.localeCompare(b.name));return `<div class="row sp"><h1>Customers (${l.length})</h1><a class="btn" href="#add">＋ Add Customer</a></div><div class="card">${l.map(custItem).join('')||'<p class="muted">No customers yet. Add your first customer.</p>'}</div>`},
+add(id){const c=id?cust(id):{name:'',phone:'',address:'',notes:''};return `<h1>${id?'Edit':'Add'} Customer</h1><div class="card"><div class="grid2">
+<label>Full Name *<input id="cn" value="${esc(c.name)}" placeholder="e.g. Ahmed Khan"></label><label>Mobile Number<input id="cp" type="tel" inputmode="tel" value="${esc(c.phone)}" placeholder="Optional"></label></div>
+<label style="margin-top:14px">Address<input id="ca" value="${esc(c.address)}" placeholder="Optional"></label><label style="margin-top:14px">Notes<textarea id="cno" rows="3" placeholder="Optional">${esc(c.notes)}</textarea></label>
+<div class="row" style="margin-top:18px"><button class="btn" onclick="saveCust('${id||''}')">Save Customer</button><a class="btn ghost" href="#customers">Cancel</a></div></div>`},
+profile(id){const c=S.customers.find(x=>x.id===id);if(!c)return '<h1>Customer not found</h1>';const rs=recsOf(id);
+return `<div class="row sp"><h1>${esc(c.name)}</h1><div class="row"><a class="btn ghost sm" href="#edit/${id}">Edit</a><button class="btn red sm" onclick="delCust('${id}')">Delete</button></div></div>
+<div class="card"><p>📞 ${esc(c.phone||'No mobile number')}<br>📍 ${esc(c.address||'No address')}</p>${c.notes?`<p class="muted">Notes: ${esc(c.notes)}</p>`:''}<a class="btn" href="#measurements/${id}">＋ Add New Measurements</a></div>
+<h2>Measurement History (${rs.length})</h2>${rs.map(r=>recCard(r)).join('')||'<div class="card muted">No measurements saved yet.</div>'}`},
+measurements(cid){if(!cid)return `<h1>New Measurements</h1><div class="card"><label>Choose a customer<input id="pq" placeholder="Search by name or mobile…" oninput="pick(this.value)"></label><div id="pl"></div></div>`+(S.customers.length?'':'<p class="muted">Add a customer first.</p>');
+const c=cust(cid);return `<h1>New Measurements</h1><div class="card"><p>Customer: <b>${esc(c.name)}</b></p><p class="muted">Select outfit category:</p><div class="row">${Object.keys(CATS).map(k=>`<button class="chip" onclick="location.hash='rec/new/${cid}/'+encodeURIComponent('${k}')">${k}</button>`).join('')}</div></div>`},
+rec(mode,a,b){let r;if(mode==='edit'){r=S.records.find(x=>x.id===a);if(!r)return '<h1>Record not found</h1>'}else{const cat=decodeURIComponent(b);r={customerId:a,category:cat,date:today(),notes:'',fields:CATS[cat].map(n=>({name:n,value:'',unit:S.settings.unit,note:''}))}}
+return `<h1>${mode==='edit'?'Edit':'New'} ${esc(r.category)} Measurements</h1><div class="card"><p>Customer: <b>${esc(cust(r.customerId).name)}</b></p>
+<label style="max-width:260px">Measurement Date<input type="date" id="rd" value="${r.date}"></label><h3 style="margin-top:18px">Measurements</h3><div id="rows">${r.fields.map(frow).join('')}</div>
+<div class="row"><button class="btn ghost sm" onclick="addRow()">＋ Custom Measurement</button>${EXTRA.map(x=>`<button class="chip" style="padding:8px 14px" onclick="addRow('${x}')">＋ ${x}</button>`).join('')}</div>
+<label style="margin-top:16px">Notes<textarea id="rn" rows="2">${esc(r.notes)}</textarea></label>
+<div class="row" style="margin-top:18px"><button class="btn" onclick="saveRec('${mode}','${mode==='edit'?r.id:r.customerId}','${esc(r.category)}')">Save Measurements</button><a class="btn ghost" href="#c/${r.customerId}">Cancel</a></div></div>`},
+history(){const f=$('#hf')?.value||'';let l=[...S.records].sort((a,b)=>b.date.localeCompare(a.date));return `<h1>Measurement History</h1><div class="card"><label>Filter by customer name<input id="hf" placeholder="Type a name…" oninput="renderHist(this.value)"></label></div><div id="hl">${l.map(r=>recCard(r,1)).join('')||'<div class="card muted">No measurements yet.</div>'}</div>`},
+settings(){const s=S.settings;return `<h1>Settings</h1><div class="card"><div class="grid2"><label>Tailor Shop Name<input id="sn" value="${esc(s.shop)}"></label><label>Shop Phone Number<input id="sp" type="tel" value="${esc(s.phone)}"></label>
+<label>Default Measurement Unit<select id="su"><option value="in" ${s.unit==='in'?'selected':''}>Inches</option><option value="cm" ${s.unit==='cm'?'selected':''}>Centimeters</option></select></label>
+<label>Theme<select id="st">${['light','dark','auto'].map(t=>`<option value="${t}" ${s.theme===t?'selected':''}>${t[0].toUpperCase()+t.slice(1)}</option>`).join('')}</select></label></div>
+<button class="btn" style="margin-top:16px" onclick="saveSet()">Save Settings</button></div>
+<div class="card"><h2>Backup &amp; Restore</h2><p class="muted">Your data lives in this browser. Download a backup regularly and restore it on any device.</p><div class="row"><button class="btn" onclick="backup()">⬇ Download Backup</button><label class="btn ghost" style="margin:0">⬆ Restore Backup<input type="file" accept=".json" hidden onchange="restore(this.files[0])"></label></div></div>`}};
+/* ---------- router ---------- */
+function route(){const p=(location.hash.slice(1)||'dashboard').split('/');let h;
+if(p[0]==='c')h=V.profile(p[1]);else if(p[0]==='edit')h=V.add(p[1]);else if(p[0]==='rec')h=V.rec(p[1],p[2],p[3]);else if(p[0]==='measurements')h=V.measurements(p[1]);else h=(V[p[0]]||V.dashboard)();
+$('#view').innerHTML=h;document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.r===p[0]||(p[0]==='edit'&&a.dataset.r==='add')&&false||(p[0]==='c'&&a.dataset.r==='customers')||(p[0]==='rec'&&a.dataset.r==='measurements')));scrollTo(0,0)}
+addEventListener('hashchange',route);
+/* ---------- actions ---------- */
+async function saveCust(id){const name=$('#cn').value.trim(),ph=$('#cp').value.trim();if(!name)return toast('⚠️ Full name is required');if(ph&&!/^[+\d\s\-()]{6,20}$/.test(ph))return toast('⚠️ Enter a valid mobile number');
+const old=S.customers.find(c=>c.id===id),c={id:id||uid(),name,phone:ph,address:$('#ca').value.trim(),notes:$('#cno').value.trim(),createdAt:old?old.createdAt:Date.now()};
+await DB.put('customers',c);await load();toast('✅ Customer saved');location.hash='c/'+c.id}
+async function delCust(id){const n=recsOf(id).length;if(!await ask(`Delete ${cust(id).name}${n?` and ${n} saved measurement record(s)`:''}? This cannot be undone.`))return;
+for(const r of recsOf(id))await DB.del('records',r.id);await DB.del('customers',id);await load();toast('🗑 Customer deleted');location.hash='customers';route()}
+async function delRec(id){if(!await ask('Delete this measurement record? This cannot be undone.'))return;await DB.del('records',id);await load();toast('🗑 Measurements deleted');route()}
+function frow(f){return `<div class="frow"><input class="fn" placeholder="Measurement name" value="${esc(f.name)}"><input class="fv" type="number" step="any" min="0" inputmode="decimal" placeholder="0.0" value="${esc(f.value)}"><select class="fu"><option value="in" ${f.unit!=='cm'?'selected':''}>in</option><option value="cm" ${f.unit==='cm'?'selected':''}>cm</option></select><input class="ft" placeholder="Note (optional)" value="${esc(f.note)}"><button class="btn ghost sm" onclick="this.parentNode.remove()">✕</button></div>`}
+function addRow(n){$('#rows').insertAdjacentHTML('beforeend',frow({name:n||'',value:'',unit:S.settings.unit,note:''}));if(!n)$('#rows').lastChild.querySelector('.fn').focus()}
+async function saveRec(mode,id,cat){const fields=[...document.querySelectorAll('.frow')].map(r=>({name:r.querySelector('.fn').value.trim(),value:r.querySelector('.fv').value,unit:r.querySelector('.fu').value,note:r.querySelector('.ft').value.trim()})).filter(f=>f.name&&f.value!=='');
+if(!$('#rd').value)return toast('⚠️ Please choose a date');if(!fields.length)return toast('⚠️ Enter at least one measurement value');
+const old=mode==='edit'?S.records.find(r=>r.id===id):null,r={id:old?old.id:uid(),customerId:old?old.customerId:id,category:old?old.category:cat,date:$('#rd').value,notes:$('#rn').value.trim(),fields,createdAt:old?old.createdAt:Date.now()};
+await DB.put('records',r);await load();toast('✅ Measurements saved');location.hash='c/'+r.customerId}
+function pick(v){v=v.trim().toLowerCase();const dg=v.replace(/\D/g,'');const m=S.customers.filter(c=>!v||c.name.toLowerCase().includes(v)||(dg&&(c.phone||'').replace(/\D/g,'').includes(dg))).slice(0,10);
+$('#pl').innerHTML=m.map(c=>`<a class="item" style="color:inherit;text-decoration:none" href="#measurements/${c.id}"><b>${esc(c.name)}</b><span class="muted">${esc(c.phone||'')}</span></a>`).join('')}
+function renderHist(v){v=v.toLowerCase();$('#hl').innerHTML=S.records.filter(r=>cust(r.customerId).name.toLowerCase().includes(v)).sort((a,b)=>b.date.localeCompare(a.date)).map(r=>recCard(r,1)).join('')||'<div class="card muted">No matching records.</div>'}
+async function saveSet(){const v={shop:$('#sn').value.trim(),phone:$('#sp').value.trim(),unit:$('#su').value,theme:$('#st').value};for(const k in v){S.settings[k]=v[k];await DB.put('settings',{key:k,value:v[k]})}theme();toast('✅ Settings saved')}
+function backup(){const b=new Blob([JSON.stringify({v:1,customers:S.customers,records:S.records,settings:S.settings})],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=`darzi-backup-${today()}.json`;a.click();toast('✅ Backup downloaded')}
+async function restore(f){if(!f)return;try{const d=JSON.parse(await f.text());if(!Array.isArray(d.customers)||!Array.isArray(d.records))throw 0;
+if(!await ask(`Restore ${d.customers.length} customers and ${d.records.length} records? Current data will be replaced.`))return;
+await DB.clear('customers');await DB.clear('records');for(const c of d.customers)await DB.put('customers',c);for(const r of d.records)await DB.put('records',r);
+for(const k in d.settings||{})await DB.put('settings',{key:k,value:d.settings[k]});await load();toast('✅ Backup restored');route()}catch(e){toast('⚠️ Invalid backup file')}}
+/* ---------- print & PDF ---------- */
+function printRec(id){const r=S.records.find(x=>x.id===id),c=cust(r.customerId),s=S.settings;
+$('#sheet').innerHTML=`<div style="font-family:Arial,sans-serif;padding:24px;max-width:720px;margin:auto"><div style="text-align:center;border-bottom:3px solid #1d5fd1;padding-bottom:10px"><h1 style="margin:0">${esc(s.shop||'Tailor Shop')}</h1><div>${esc(s.phone)}</div></div><h2 style="text-align:center">Measurement Sheet</h2>
+<p><b>Customer:</b> ${esc(c.name)} &nbsp; <b>Phone:</b> ${esc(c.phone||'-')}<br><b>Date:</b> ${fd(r.date)} &nbsp; <b>Outfit:</b> ${esc(r.category)}</p>
+<table style="width:100%;border-collapse:collapse">${r.fields.map(f=>`<tr><td style="border:1px solid #999;padding:8px">${esc(f.name)}</td><td style="border:1px solid #999;padding:8px"><b>${esc(f.value)}</b> ${f.unit}</td><td style="border:1px solid #999;padding:8px">${esc(f.note)}</td></tr>`).join('')}</table>${r.notes?`<p><b>Notes:</b> ${esc(r.notes)}</p>`:''}</div>`;print()}
+function pdf(id){if(!window.jspdf)return toast('⚠️ PDF library not loaded – check your connection');const r=S.records.find(x=>x.id===id),c=cust(r.customerId),s=S.settings,d=new window.jspdf.jsPDF();let y=22;
+d.setFontSize(20);d.text(s.shop||'Tailor Shop',105,y,{align:'center'});y+=7;d.setFontSize(11);d.text(s.phone||'',105,y,{align:'center'});y+=5;d.setDrawColor(29,95,209);d.setLineWidth(.8);d.line(14,y,196,y);y+=12;
+d.setFontSize(15);d.text('Measurement Sheet',105,y,{align:'center'});y+=12;d.setFontSize(11);d.text(`Customer: ${c.name}`,14,y);d.text(`Phone: ${c.phone||'-'}`,120,y);y+=7;d.text(`Date: ${fd(r.date)}`,14,y);d.text(`Outfit: ${r.category}`,120,y);y+=10;
+d.setFont(undefined,'bold');d.text('Measurement',16,y);d.text('Value',90,y);d.text('Note',125,y);d.setFont(undefined,'normal');y+=3;
+r.fields.forEach(f=>{if(y>270){d.addPage();y=20}y+=8;d.line(14,y-5.5,196,y-5.5);d.text(String(f.name),16,y);d.text(`${f.value} ${f.unit}`,90,y);d.text(String(f.note||'').slice(0,40),125,y)});d.line(14,y+2.5,196,y+2.5);
+if(r.notes){y+=14;d.text(`Notes: ${r.notes}`.slice(0,90),14,y)}d.save(`${c.name.replace(/\W+/g,'_')}_${r.category.replace(/\W+/g,'_')}_${r.date}.pdf`);toast('✅ PDF downloaded')}
+/* ---------- init ---------- */
+(async()=>{try{await DB.open();await load()}catch(e){toast('⚠️ Storage unavailable in this browser')}route()})();
+</script>
+</body>
+</html>
